@@ -15,10 +15,61 @@ $tab = $_GET['tab'] ?? 'general';
 $message = '';
 $messageType = '';
 
+// Handle hero image removal
+if (isset($_GET['remove_hero_image']) && $_GET['remove_hero_image'] == '1') {
+    $oldImage = getLocalSetting('hero_background_image');
+    if ($oldImage && file_exists('../' . $oldImage)) {
+        unlink('../' . $oldImage);
+    }
+    
+    $db->query("DELETE FROM settings WHERE setting_key = 'hero_background_image'");
+    $message = 'Hero background image removed successfully';
+    $messageType = 'success';
+    
+    // Redirect to prevent refresh
+    header('Location: ?tab=general');
+    exit;
+}
+
 // Handle form submissions
 if ($_POST) {
     try {
         if ($tab === 'general') {
+            // Handle hero background image upload
+            $heroBackgroundImage = getLocalSetting('hero_background_image');
+            if (isset($_FILES['hero_background_image']) && $_FILES['hero_background_image']['error'] === UPLOAD_ERR_OK) {
+                $allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+                $maxSize = 5 * 1024 * 1024; // 5MB
+                
+                if (!in_array($_FILES['hero_background_image']['type'], $allowedTypes)) {
+                    throw new Exception('Invalid file type. Only JPG, PNG, and WebP images are allowed.');
+                }
+                
+                if ($_FILES['hero_background_image']['size'] > $maxSize) {
+                    throw new Exception('File size too large. Maximum size is 5MB.');
+                }
+                
+                $uploadDir = '../uploads/hero/';
+                if (!is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0755, true);
+                }
+                
+                $fileName = 'hero_bg_' . time() . '.' . pathinfo($_FILES['hero_background_image']['name'], PATHINFO_EXTENSION);
+                $uploadPath = $uploadDir . $fileName;
+                
+                if (move_uploaded_file($_FILES['hero_background_image']['tmp_name'], $uploadPath)) {
+                    $heroBackgroundImage = 'uploads/hero/' . $fileName;
+                    
+                    // Delete old image if exists
+                    $oldImage = getLocalSetting('hero_background_image');
+                    if ($oldImage && file_exists('../' . $oldImage)) {
+                        unlink('../' . $oldImage);
+                    }
+                } else {
+                    throw new Exception('Failed to upload image.');
+                }
+            }
+            
             $settings = [
                 'school_name' => sanitize($_POST['school_name']),
                 'site_name' => sanitize($_POST['site_name']),
@@ -29,7 +80,8 @@ if ($_POST) {
                 'timezone' => sanitize($_POST['timezone']),
                 'email' => sanitize($_POST['email']),
                 'phone' => sanitize($_POST['phone']),
-                'address' => sanitize($_POST['address'])
+                'address' => sanitize($_POST['address']),
+                'hero_background_image' => $heroBackgroundImage
             ];
             
             foreach ($settings as $key => $value) {
@@ -274,7 +326,7 @@ function getLocalSetting($key, $default = '') {
         </h5>
     </div>
     <div class="card-body">
-        <form method="POST" class="settings-form">
+        <form method="POST" class="settings-form" enctype="multipart/form-data">
             <?php if ($tab === 'general'): ?>
             <!-- General Settings -->
             <div class="row">
@@ -315,6 +367,34 @@ function getLocalSetting($key, $default = '') {
                     <div class="form-group mb-3">
                         <label for="address" class="form-label">Address</label>
                         <textarea class="form-control" id="address" name="address" rows="3"><?php echo htmlspecialchars(getLocalSetting('address')); ?></textarea>
+                    </div>
+                    
+                    <h6 class="text-primary mb-3 mt-4">Hero Section</h6>
+                    
+                    <div class="form-group mb-3">
+                        <label for="hero_background_image" class="form-label">Hero Background Image</label>
+                        <input type="file" class="form-control" id="hero_background_image" name="hero_background_image" 
+                               accept="image/jpeg,image/jpg,image/png,image/webp">
+                        <div class="form-text">
+                            Upload a background image for the hero section. Recommended size: 1920x800px. Max size: 5MB.
+                            Formats: JPG, PNG, WebP.
+                        </div>
+                        <?php if (getLocalSetting('hero_background_image')): ?>
+                            <div class="mt-2">
+                                <small class="text-muted">Current image:</small><br>
+                                <img src="../<?php echo htmlspecialchars(getLocalSetting('hero_background_image')); ?>" 
+                                     alt="Current hero background" 
+                                     style="max-width: 200px; max-height: 100px; border: 1px solid #ddd; border-radius: 4px;"
+                                     class="mt-1">
+                                <br>
+                                <small class="text-muted">
+                                    <a href="?tab=general&remove_hero_image=1" class="text-danger" 
+                                       onclick="return confirm('Are you sure you want to remove the hero background image?')">
+                                        <i class="fas fa-trash"></i> Remove current image
+                                    </a>
+                                </small>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </div>
                 

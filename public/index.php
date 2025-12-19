@@ -96,6 +96,11 @@ try {
 
 ?>
 
+<?php
+// Get hero background image setting
+$heroBackgroundImage = getLocalSetting('hero_background_image');
+?>
+
 <!-- Additional CSS for homepage -->
 <style>
     /* Hero Section */
@@ -108,10 +113,29 @@ try {
         overflow: hidden;
     }
     
+    .hero-section::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        opacity: 0.3;
+        z-index: 0;
+        <?php if ($heroBackgroundImage): ?>
+            background-image: url('<?php echo htmlspecialchars($heroBackgroundImage); ?>');
+        <?php endif; ?>
+    }
+    
     .hero-content {
         max-width: 800px;
         margin: 0 auto;
         padding: 0 clamp(1rem, 3vw, 2rem);
+        position: relative;
+        z-index: 1;
     }
     
     .hero-content h1 {
