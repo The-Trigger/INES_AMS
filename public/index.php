@@ -98,7 +98,7 @@ try {
 
 <?php
 // Get hero background image setting
-$heroBackgroundImage = getLocalSetting('hero_background_image');
+$heroBackgroundImage = getSetting('hero_background_image');
 ?>
 
 <!-- Additional CSS for homepage -->

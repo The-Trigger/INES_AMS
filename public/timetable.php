@@ -12,6 +12,17 @@ $classFilter = $_GET['class'] ?? '';
 $dayFilter = $_GET['day'] ?? '';
 $dateFilter = $_GET['date'] ?? '';
 
+// Initialize date variable
+$selectedDate = null;
+if ($dateFilter) {
+    try {
+        $selectedDate = new DateTime($dateFilter);
+    } catch (Exception $e) {
+        $selectedDate = null;
+        $dateFilter = '';
+    }
+}
+
 // Get faculties for filter
 $faculties = $db->fetchAll("SELECT * FROM faculties WHERE status = 'active' ORDER BY name");
 
@@ -124,6 +135,9 @@ foreach ($timetable as $entry) {
     }
     $organizedTimetable[$day][] = $entry;
 }
+
+// If a date is selected, show only that day's schedule
+$displayedDays = $selectedDayOfWeek ? [$selectedDayOfWeek] : $days;
 
 ?>
 
@@ -437,6 +451,11 @@ foreach ($timetable as $entry) {
                     </div>
                     
                     <div class="filter-group">
+                        <label for="date">Select Date</label>
+                        <input type="date" name="date" id="date" value="<?php echo htmlspecialchars($dateFilter); ?>" onchange="document.getElementById('filterForm').submit()">
+                    </div>
+                    
+                    <div class="filter-group">
                         <label for="date">Specific Date</label>
                         <input type="date" 
                                name="date" 
@@ -459,19 +478,25 @@ foreach ($timetable as $entry) {
         
         <!-- Day Tabs -->
         <div class="day-tabs">
-            <?php foreach ($days as $day): ?>
-                <button class="day-tab <?php echo (!$dayFilter && $day === 'monday') || $dayFilter === $day ? 'active' : ''; ?>" 
-                        onclick="showDay('<?php echo $day; ?>')">
-                    <?php echo ucfirst($day); ?>
-                </button>
-            <?php endforeach; ?>
+            <?php if ($selectedDate): ?>
+                <div style="width: 100%; padding: 0.75rem 1rem; background: var(--primary-green); color: white; border-radius: var(--border-radius); text-align: center; font-weight: 600;">
+                    Schedule for <?php echo $selectedDate->format('l, F j, Y'); ?>
+                </div>
+            <?php else: ?>
+                <?php foreach ($days as $day): ?>
+                    <button class="day-tab <?php echo (!$dayFilter && $day === 'monday') || $dayFilter === $day ? 'active' : ''; ?>" 
+                            onclick="showDay('<?php echo $day; ?>')">
+                        <?php echo ucfirst($day); ?>
+                    </button>
+                <?php endforeach; ?>
+            <?php endif; ?>
         </div>
         
         <!-- Timetable Content -->
         <div id="timetableContent">
-            <?php foreach ($days as $day): ?>
+            <?php foreach ($displayedDays as $day): ?>
                 <div class="day-content" id="day-<?php echo $day; ?>" 
-                     style="display: <?php echo (!$dayFilter && $day === 'monday') || $dayFilter === $day ? 'block' : 'none'; ?>">
+                     style="display: <?php echo (!$dayFilter && !$dateFilter && $day === 'monday') || $dayFilter === $day || $selectedDayOfWeek === $day ? 'block' : 'none'; ?>">
                     
                     <?php if (isset($organizedTimetable[$day]) && !empty($organizedTimetable[$day])): ?>
                         <div class="timetable-grid">
